@@ -1,36 +1,98 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# PBJ • Pembelajaran Bisnis Jepang
 
-## Getting Started
+![Next.js](https://img.shields.io/badge/Next.js-16-black?logo=next.js)
+![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)
+![Prisma](https://img.shields.io/badge/Prisma-6-2D3748?logo=prisma&logoColor=white)
+![pnpm](https://img.shields.io/badge/pnpm-10-F69220?logo=pnpm&logoColor=white)
 
-First, run the development server:
+Website pembelajaran bisnis Jepang (berbasis referensi PDF/gambar) dengan stack:
+
+- Next.js App Router + TypeScript (FE/BE)
+- Prisma + SQLite
+- CRUD modul
+- Halaman: Home, Login, Register, Forgot Password, Modules
+- Interaksi suara (Text-to-Speech + Speech Recognition browser)
+- Soal dengan pola: `※ klik untuk mengetahui jawaban!`
+
+## Quick Start (pnpm)
+
+1. Install dependency
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+pnpm install
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+2. Setup database + seed data
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+pnpm prisma:generate
+pnpm prisma:migrate --name init
+pnpm prisma:seed
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+3. Jalankan development server
 
-## Learn More
+```bash
+pnpm dev
+```
 
-To learn more about Next.js, take a look at the following resources:
+App berjalan di `http://localhost:3000`.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Development Commands
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Gunakan `pnpm` untuk semua perintah:
 
-## Deploy on Vercel
+- `pnpm dev` → jalankan development server
+- `pnpm lint` → jalankan ESLint
+- `pnpm build` → build production
+- `pnpm start` → jalankan build production
+- `pnpm prisma:generate` → generate Prisma Client
+- `pnpm prisma:migrate --name <nama_migrasi>` → buat & jalankan migration
+- `pnpm prisma:seed` → seed data awal
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Akun Seed (Admin Demo)
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- Email: `admin@pbj.local`
+- Username: `admin`
+- Password: `Admin123!`
+
+## Struktur Fitur
+
+- `/` → Halaman utama (hero + visual topik)
+- `/login` → Login
+- `/register` → Registrasi
+- `/forgot-password` → Forgot Password (mode demo token)
+- `/modules` → List modul + tombol tambah/edit/hapus
+- `/modules/new` → Create modul
+- `/modules/[id]` → Detail modul + latihan suara + soal/jawaban
+- `/modules/[id]/edit` → Update modul
+
+## Catatan
+
+- Konten gambar saat ini masih menggunakan URL placeholder dan bisa diganti aset final dari PDF Anda.
+- Fitur suara membutuhkan browser yang mendukung Web Speech API.
+
+## Troubleshooting
+
+### 1) `Unable to acquire lock ... .next/dev/lock`
+
+Jika `pnpm dev` gagal karena lock file:
+
+```powershell
+Stop-Process -Id <PID> -Force
+if (Test-Path .next\dev\lock) { Remove-Item .next\dev\lock -Force }
+pnpm dev
+```
+
+`<PID>` bisa dilihat dari pesan error Next.js (contoh: `Port 3000 is in use by process 9552`).
+
+### 2) Error Prisma datasource (`prisma://` / `prisma+postgres://`)
+
+Jika muncul error datasource padahal project pakai SQLite (`file:./dev.db`):
+
+```bash
+pnpm prisma:generate
+pnpm dev
+```
+
+Langkah ini biasanya memperbaiki Prisma Client yang tergenerate tidak sesuai environment lokal.

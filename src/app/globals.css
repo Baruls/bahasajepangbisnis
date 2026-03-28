@@ -1,26 +1,88 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #f6faff;
+  --foreground: #1d2a44;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: "Segoe UI", Arial, Helvetica, sans-serif;
+}
+
+.input {
+  @apply w-full rounded border border-black/20 bg-white px-3 py-2 text-sm outline-none transition focus:border-[#4C8EE2] focus:ring-2 focus:ring-[#A3C4EB]/60;
+}
+
+.hero-overlay {
+  background:
+    linear-gradient(to bottom, rgba(23, 59, 100, 0.35), rgba(23, 59, 100, 0.45)),
+    url("https://images.unsplash.com/photo-1540959733332-eab4deabeeaf?auto=format&fit=crop&w=1600&q=80") center / cover no-repeat;
+}
+
+.hero-overlay-strong {
+  background:
+    linear-gradient(to bottom, rgba(23, 59, 100, 0.62), rgba(23, 59, 100, 0.78)),
+    url("https://images.unsplash.com/photo-1540959733332-eab4deabeeaf?auto=format&fit=crop&w=1600&q=80") center / cover no-repeat;
+}
+
+.hero-readable {
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.55);
+}
+
+.home-top-bg {
+  background:
+    linear-gradient(to bottom, rgba(23, 59, 100, 0.42), rgba(23, 59, 100, 0.56)),
+    url("/assets/home/top_bg.png") center top / 100% auto no-repeat,
+    #8fb4d5;
+}
+
+.home-bottom-bg {
+  background:
+    url("/assets/home/bottom_bg.png") center bottom / cover no-repeat,
+    #f2f6fb;
+}
+
+.modules-top-bg {
+  background:
+    linear-gradient(to bottom, rgba(23, 59, 100, 0.42), rgba(23, 59, 100, 0.56)),
+    url("/assets/home/top_bg.png") center top / 100% auto no-repeat,
+    #8fb4d5;
+}
+
+.modules-bottom-bg {
+  background:
+    url("/assets/home/bottom_bg.png") center center / cover no-repeat fixed,
+    #f2f6fb;
+}
+
+[contenteditable][data-placeholder]:empty::before {
+  content: attr(data-placeholder);
+  color: rgb(100 116 139);
+  pointer-events: none;
+}
+
+.rich-text-content ul,
+.rich-text-editor ul {
+  list-style: disc;
+  margin: 0.5rem 0;
+  padding-left: 1.25rem;
+}
+
+.rich-text-content ol,
+.rich-text-editor ol {
+  list-style: decimal;
+  margin: 0.5rem 0;
+  padding-left: 1.25rem;
+}
+
+.rich-text-content li,
+.rich-text-editor li {
+  margin: 0.125rem 0;
 }

@@ -1,0 +1,223 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+model User {
+  id           String               @id @default(cuid())
+  email        String               @unique
+  username     String               @unique
+  passwordHash String
+  firstName    String
+  lastName     String
+  city         String?
+  country      String?
+  role         Role                 @default(USER)
+  createdAt    DateTime             @default(now())
+  updatedAt    DateTime             @updatedAt
+  modules      Module[]
+  resetTokens  PasswordResetToken[]
+}
+
+model PasswordResetToken {
+  id        String   @id @default(cuid())
+  token     String   @unique
+  userId    String
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Module {
+  id          String          @id @default(cuid())
+  title       String
+  titleJa     String
+  slug        String          @unique
+  description String?
+  coverImage  String?
+  coverImageFileId String?
+  heroColor   String          @default("#3B82F6")
+  questionLabelStyle String   @default("letter")
+  isPublished Boolean         @default(true)
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+  authorId    String?
+  author      User?           @relation(fields: [authorId], references: [id])
+  coverImageFile UploadedImage? @relation("ModuleCoverImage", fields: [coverImageFileId], references: [id], onDelete: SetNull)
+  sections    ModuleSection[]
+  titleBlocks ModuleTitleBlock[]
+  textBlocks  ModuleTextBlock[]
+  imageBlocks ModuleImageBlock[]
+  kenapaBlocks ModuleKenapaBlock[]
+  quizzes     QuizQuestion[]
+  audios      ModuleAudio[]
+  exercises   ModuleExercise[]
+}
+
+model ModuleTitleBlock {
+  id         String   @id @default(cuid())
+  moduleId   String
+  titleOrder Int
+  pageNumber Int
+  flowOrder  Int
+  content    String
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  module     Module   @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+
+  @@unique([moduleId, titleOrder])
+  @@index([moduleId, pageNumber, flowOrder])
+}
+
+model ModuleTextBlock {
+  id         String   @id @default(cuid())
+  moduleId   String
+  pageNumber Int
+  blockOrder Int
+  content    String
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  module     Module   @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+
+  @@index([moduleId, pageNumber, blockOrder])
+}
+
+model ModuleImageBlock {
+  id         String   @id @default(cuid())
+  moduleId   String
+  pageNumber Int
+  flowOrder  Int
+  imageUrl   String?
+  imageFileId String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  module     Module   @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  imageFile  UploadedImage? @relation(fields: [imageFileId], references: [id], onDelete: SetNull)
+
+  @@index([moduleId, pageNumber, flowOrder])
+}
+
+model ModuleKenapaBlock {
+  id            String   @id @default(cuid())
+  moduleId      String
+  kenapaOrder   Int
+  pageNumber    Int
+  flowOrder     Int
+  revealText    String?
+  revealImageUrl String?
+  revealImageFileId String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  module        Module   @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  revealImageFile UploadedImage? @relation(fields: [revealImageFileId], references: [id], onDelete: SetNull)
+
+  @@unique([moduleId, kenapaOrder])
+  @@index([moduleId, pageNumber, flowOrder])
+}
+
+model ModuleSection {
+  id          String   @id @default(cuid())
+  moduleId    String
+  sectionOrder Int
+  questionLabelStyle String @default("number")
+  heading     String?
+  contentText String?
+  imageUrl    String?
+  imageFileId String?
+  audioText   String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  module      Module   @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  imageFile   UploadedImage? @relation(fields: [imageFileId], references: [id], onDelete: SetNull)
+
+  @@unique([moduleId, sectionOrder])
+}
+
+model UploadedImage {
+  id        String   @id @default(cuid())
+  fileName  String
+  mimeType  String
+  data      Bytes
+  createdAt DateTime @default(now())
+  coverModules Module[] @relation("ModuleCoverImage")
+  sections  ModuleSection[]
+  imageBlocks ModuleImageBlock[]
+  kenapaBlocks ModuleKenapaBlock[]
+  quizQuestions QuizQuestion[]
+  exercises ModuleExercise[]
+}
+
+model QuizQuestion {
+  id         String   @id @default(cuid())
+  moduleId   String
+  quizOrder  Int
+  pageNumber Int?
+  flowOrder  Int?
+  question   String
+  questionImageUrl String?
+  questionImageFileId String?
+  answer     String
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  module     Module   @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  questionImageFile UploadedImage? @relation(fields: [questionImageFileId], references: [id], onDelete: SetNull)
+
+  @@unique([moduleId, quizOrder])
+}
+
+model ModuleAudio {
+  id         String   @id @default(cuid())
+  moduleId   String
+  audioOrder Int
+  pageNumber Int?
+  flowOrder  Int?
+  title      String?
+  scriptText String?
+  audioUrl   String?
+  audioFileId String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  module     Module   @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  audioFile  UploadedAudio? @relation(fields: [audioFileId], references: [id], onDelete: SetNull)
+
+  @@unique([moduleId, audioOrder])
+}
+
+model UploadedAudio {
+  id        String   @id @default(cuid())
+  fileName  String
+  mimeType  String
+  data      Bytes
+  createdAt DateTime @default(now())
+  audios    ModuleAudio[]
+}
+
+model ModuleExercise {
+  id             String   @id @default(cuid())
+  moduleId       String
+  exerciseOrder  Int
+  pageNumber     Int?
+  flowOrder      Int?
+  prompt         String?
+  promptImageUrl String?
+  promptImageFileId String?
+  expectedAnswer String
+  hint           String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  module         Module   @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  promptImageFile UploadedImage? @relation(fields: [promptImageFileId], references: [id], onDelete: SetNull)
+
+  @@unique([moduleId, exerciseOrder])
+}
