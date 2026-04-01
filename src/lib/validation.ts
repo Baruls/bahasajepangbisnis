@@ -41,12 +41,34 @@ const quizSchema = z
     question: z.string().optional(),
     questionImageUrl: z.string().optional(),
     questionImageFileId: z.string().optional(),
-    answer: z.string().trim().min(1, "Jawaban wajib diisi"),
+    answer: z.string().optional(),
   })
-  .refine(
-    (value) => Boolean(value.question?.trim()) || Boolean(value.questionImageUrl?.trim()) || Boolean(value.questionImageFileId?.trim()),
-    { message: "Soal wajib diisi teks atau gambar" },
-  );
+  .superRefine((value, ctx) => {
+    const hasQuestion =
+      Boolean(value.question?.trim()) || Boolean(value.questionImageUrl?.trim()) || Boolean(value.questionImageFileId?.trim());
+    const hasAnswer = Boolean(value.answer?.trim());
+    const hasAny = hasQuestion || hasAnswer;
+
+    if (!hasAny) {
+      return;
+    }
+
+    if (!hasQuestion) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Soal wajib diisi teks atau gambar",
+        path: ["question"],
+      });
+    }
+
+    if (!hasAnswer) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Jawaban wajib diisi",
+        path: ["answer"],
+      });
+    }
+  });
 
 const audioSchema = z.object({
   pageNumber: z.number().int().positive().optional(),
@@ -64,13 +86,35 @@ const exerciseSchema = z
     prompt: z.string().optional(),
     promptImageUrl: z.string().optional(),
     promptImageFileId: z.string().optional(),
-    expectedAnswer: z.string().trim().min(1, "Jawaban benar wajib diisi"),
+    expectedAnswer: z.string().optional(),
     hint: z.string().optional(),
   })
-  .refine(
-    (value) => Boolean(value.prompt?.trim()) || Boolean(value.promptImageUrl?.trim()) || Boolean(value.promptImageFileId?.trim()),
-    { message: "Latihan wajib diisi teks atau gambar" },
-  );
+  .superRefine((value, ctx) => {
+    const hasPrompt =
+      Boolean(value.prompt?.trim()) || Boolean(value.promptImageUrl?.trim()) || Boolean(value.promptImageFileId?.trim());
+    const hasExpectedAnswer = Boolean(value.expectedAnswer?.trim());
+    const hasAny = hasPrompt || hasExpectedAnswer || Boolean(value.hint?.trim());
+
+    if (!hasAny) {
+      return;
+    }
+
+    if (!hasPrompt) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Latihan wajib diisi teks atau gambar",
+        path: ["prompt"],
+      });
+    }
+
+    if (!hasExpectedAnswer) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Jawaban benar wajib diisi",
+        path: ["expectedAnswer"],
+      });
+    }
+  });
 
 const kenapaSchema = z
   .object({
@@ -85,12 +129,86 @@ const kenapaSchema = z
     { message: "Kenapa wajib diisi teks jawaban atau gambar" },
   );
 
+const roleplaySchema = z
+  .object({
+    pageNumber: z.number().int().positive().optional(),
+    flowOrder: z.number().int().positive().optional(),
+    situationText: z.string().optional(),
+    roleAInstruction: z.string().optional(),
+    roleBInstruction: z.string().optional(),
+  })
+  .superRefine((value, ctx) => {
+    const hasSituation = Boolean(value.situationText?.trim());
+    const hasA = Boolean(value.roleAInstruction?.trim());
+    const hasB = Boolean(value.roleBInstruction?.trim());
+    const hasAny = hasSituation || hasA || hasB;
+
+    if (!hasAny) {
+      return;
+    }
+
+    if (!hasA) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Peran A wajib diisi",
+        path: ["roleAInstruction"],
+      });
+    }
+
+    if (!hasB) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Peran B wajib diisi",
+        path: ["roleBInstruction"],
+      });
+    }
+  });
+
 const imageBlockSchema = z.object({
   pageNumber: z.number().int().positive(),
   flowOrder: z.number().int().positive(),
   imageUrl: z.string().optional(),
   imageFileId: z.string().optional(),
-});
+  revealImageUrl: z.string().optional(),
+  revealImageFileId: z.string().optional(),
+}).refine(
+  (value) => Boolean(value.imageUrl?.trim()) || Boolean(value.imageFileId?.trim()),
+  { message: "Gambar dialog wajib diisi (pilih file atau URL)" },
+);
+
+const tableBlockSchema = z
+  .object({
+    pageNumber: z.number().int().positive().optional(),
+    flowOrder: z.number().int().positive().optional(),
+    title: z.string().optional(),
+    columnsText: z.string().optional(),
+    rowsText: z.string().optional(),
+  })
+  .superRefine((value, ctx) => {
+    const hasColumns = Boolean(value.columnsText?.trim());
+    const hasRows = Boolean(value.rowsText?.trim());
+    const hasAny = hasColumns || hasRows || Boolean(value.title?.trim());
+
+    if (!hasAny) {
+      return;
+    }
+
+    if (!hasColumns) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Header tabel wajib diisi",
+        path: ["columnsText"],
+      });
+    }
+
+    if (!hasRows) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Baris tabel wajib diisi",
+        path: ["rowsText"],
+      });
+    }
+  });
 
 const textBlockSchema = z.object({
   pageNumber: z.number().int().positive(),
@@ -117,6 +235,8 @@ export const moduleSchema = z.object({
   titleBlocks: z.array(titleBlockSchema).default([]),
   textBlocks: z.array(textBlockSchema).default([]),
   imageBlocks: z.array(imageBlockSchema).default([]),
+  tableBlocks: z.array(tableBlockSchema).default([]),
+  roleplays: z.array(roleplaySchema).default([]),
   quizzes: z.array(quizSchema).default([]),
   audios: z.array(audioSchema).default([]),
   exercises: z.array(exerciseSchema).default([]),

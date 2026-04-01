@@ -3,6 +3,27 @@ import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/auth";
 import { moduleSchema } from "@/lib/validation";
 
+const normalizeRichText = (value?: string | null) => {
+  if (!value) {
+    return null;
+  }
+
+  const normalized = value
+    .replace(/<div><br\s*\/?><\/div>/gi, "<br />")
+    .replace(/<\/?span\b[^>]*>/gi, "")
+    .replace(/<div\b[^>]*>/gi, "")
+    .replace(/<\/div>/gi, "<br />")
+    .replace(/<p\b[^>]*>/gi, "")
+    .replace(/<\/p>/gi, "<br />")
+    .replace(/<br\s*\/?>/gi, "<br />")
+    .replace(/\u00A0/g, " ")
+    .replace(/(?:<br \/>){3,}/gi, "<br /><br />")
+    .replace(/(?:<br \/>|\s|&nbsp;)+$/gi, "")
+    .trim();
+
+  return normalized || null;
+};
+
 type RouteContext = {
   params: Promise<{ id: string }>;
 };
@@ -16,6 +37,8 @@ export async function GET(_: Request, context: RouteContext) {
       titleBlocks: { orderBy: [{ pageNumber: "asc" }, { flowOrder: "asc" }] },
       textBlocks: { orderBy: [{ pageNumber: "asc" }, { blockOrder: "asc" }] },
       imageBlocks: { orderBy: [{ pageNumber: "asc" }, { flowOrder: "asc" }] },
+      tableBlocks: { orderBy: { tableOrder: "asc" } },
+      roleplays: { orderBy: { roleplayOrder: "asc" } },
       quizzes: { orderBy: { quizOrder: "asc" } },
       audios: { orderBy: { audioOrder: "asc" } },
       exercises: { orderBy: { exerciseOrder: "asc" } },
@@ -63,7 +86,7 @@ export async function PUT(request: Request, context: RouteContext) {
   });
   const existingImageBlocks = await prisma.moduleImageBlock.findMany({
     where: { moduleId: id },
-    select: { imageFileId: true },
+    select: { imageFileId: true, revealImageFileId: true },
   });
   const existingQuizImages = await prisma.quizQuestion.findMany({
     where: { moduleId: id },
@@ -79,8 +102,30 @@ export async function PUT(request: Request, context: RouteContext) {
   });
 
   const data = parsed.data;
+  const hasMeaningfulText = (value: string | undefined) => Boolean(value?.trim());
+  const validQuizzes = data.quizzes.filter((quiz) =>
+    hasMeaningfulText(quiz.question) ||
+    hasMeaningfulText(quiz.questionImageUrl) ||
+    Boolean(quiz.questionImageFileId) ||
+    hasMeaningfulText(quiz.answer),
+  );
+  const validExercises = data.exercises.filter((exercise) =>
+    hasMeaningfulText(exercise.prompt) ||
+    hasMeaningfulText(exercise.promptImageUrl) ||
+    Boolean(exercise.promptImageFileId) ||
+    hasMeaningfulText(exercise.expectedAnswer) ||
+    hasMeaningfulText(exercise.hint),
+  );
   const validTitleBlocks = data.titleBlocks.filter((titleBlock) =>
     titleBlock.content.replace(/<br\s*\/?>(\s*<br\s*\/?>)*/gi, "").replace(/<[^>]*>/g, "").replace(/&nbsp;/gi, " ").trim().length > 0,
+  );
+  const validTableBlocks = data.tableBlocks.filter((tableBlock) =>
+    hasMeaningfulText(tableBlock.columnsText) || hasMeaningfulText(tableBlock.rowsText),
+  );
+  const validRoleplays = data.roleplays.filter((roleplay) =>
+    hasMeaningfulText(roleplay.situationText) ||
+    hasMeaningfulText(roleplay.roleAInstruction) ||
+    hasMeaningfulText(roleplay.roleBInstruction),
   );
   const oldCoverImageId = learningModule.coverImageFileId;
   const newCoverImageId = data.coverImageFileId || null;
@@ -91,10 +136,18 @@ export async function PUT(request: Request, context: RouteContext) {
     new Set(data.sections.map((section) => section.imageFileId).filter((value): value is string => Boolean(value))),
   );
   const oldImageBlockIds = Array.from(
-    new Set(existingImageBlocks.map((item) => item.imageFileId).filter((value): value is string => Boolean(value))),
+    new Set(
+      existingImageBlocks
+        .flatMap((item) => [item.imageFileId, item.revealImageFileId])
+        .filter((value): value is string => Boolean(value)),
+    ),
   );
   const newImageBlockIds = Array.from(
-    new Set(data.imageBlocks.map((item) => item.imageFileId).filter((value): value is string => Boolean(value))),
+    new Set(
+      data.imageBlocks
+        .flatMap((item) => [item.imageFileId, item.revealImageFileId])
+        .filter((value): value is string => Boolean(value)),
+    ),
   );
   const oldQuizImageIds = Array.from(
     new Set(existingQuizImages.map((quiz) => quiz.questionImageFileId).filter((value): value is string => Boolean(value))),
@@ -153,6 +206,8 @@ export async function PUT(request: Request, context: RouteContext) {
     prisma.moduleTitleBlock.deleteMany({ where: { moduleId: id } }),
     prisma.moduleTextBlock.deleteMany({ where: { moduleId: id } }),
     prisma.moduleImageBlock.deleteMany({ where: { moduleId: id } }),
+    prisma.moduleTableBlock.deleteMany({ where: { moduleId: id } }),
+    prisma.moduleRoleplay.deleteMany({ where: { moduleId: id } }),
     prisma.quizQuestion.deleteMany({ where: { moduleId: id } }),
     prisma.moduleAudio.deleteMany({ where: { moduleId: id } }),
     prisma.moduleExercise.deleteMany({ where: { moduleId: id } }),
@@ -174,18 +229,18 @@ export async function PUT(request: Request, context: RouteContext) {
         create: data.sections.map((section, index) => ({
           sectionOrder: index + 1,
           questionLabelStyle: section.questionLabelStyle || "number",
-          heading: section.heading || null,
-          contentText: section.contentText || null,
+          heading: normalizeRichText(section.heading),
+          contentText: normalizeRichText(section.contentText),
           imageUrl: section.imageUrl || null,
           imageFileId: section.imageFileId || null,
-          audioText: section.audioText || null,
+          audioText: normalizeRichText(section.audioText),
         })),
       },
       textBlocks: {
         create: data.textBlocks.map((textBlock) => ({
           pageNumber: textBlock.pageNumber,
           blockOrder: textBlock.blockOrder,
-          content: textBlock.content,
+          content: normalizeRichText(textBlock.content) || "",
         })),
       },
       titleBlocks: {
@@ -193,7 +248,7 @@ export async function PUT(request: Request, context: RouteContext) {
           titleOrder: index + 1,
           pageNumber: titleBlock.pageNumber,
           flowOrder: titleBlock.flowOrder,
-          content: titleBlock.content,
+          content: normalizeRichText(titleBlock.content) || "",
         })),
       },
       imageBlocks: {
@@ -202,17 +257,39 @@ export async function PUT(request: Request, context: RouteContext) {
           flowOrder: imageBlock.flowOrder,
           imageUrl: imageBlock.imageUrl || null,
           imageFileId: imageBlock.imageFileId || null,
+          revealImageUrl: imageBlock.revealImageUrl || null,
+          revealImageFileId: imageBlock.revealImageFileId || null,
+        })),
+      },
+      tableBlocks: {
+        create: validTableBlocks.map((tableBlock, index) => ({
+          tableOrder: index + 1,
+          pageNumber: tableBlock.pageNumber || null,
+          flowOrder: tableBlock.flowOrder || null,
+          title: normalizeRichText(tableBlock.title),
+          columnsText: normalizeRichText(tableBlock.columnsText) || "",
+          rowsText: normalizeRichText(tableBlock.rowsText) || "",
+        })),
+      },
+      roleplays: {
+        create: validRoleplays.map((roleplay, index) => ({
+          roleplayOrder: index + 1,
+          pageNumber: roleplay.pageNumber || null,
+          flowOrder: roleplay.flowOrder || null,
+          situationText: normalizeRichText(roleplay.situationText),
+          roleAInstruction: normalizeRichText(roleplay.roleAInstruction) || "",
+          roleBInstruction: normalizeRichText(roleplay.roleBInstruction) || "",
         })),
       },
       quizzes: {
-        create: data.quizzes.map((quiz, index) => ({
+        create: validQuizzes.map((quiz, index) => ({
           quizOrder: index + 1,
           pageNumber: quiz.pageNumber || null,
           flowOrder: quiz.flowOrder || null,
           question: quiz.question?.trim() || "Lihat gambar soal berikut.",
           questionImageUrl: quiz.questionImageUrl || null,
           questionImageFileId: quiz.questionImageFileId || null,
-          answer: quiz.answer,
+          answer: quiz.answer!.trim(),
         })),
       },
       audios: {
@@ -220,30 +297,30 @@ export async function PUT(request: Request, context: RouteContext) {
           audioOrder: index + 1,
           pageNumber: audio.pageNumber || null,
           flowOrder: audio.flowOrder || null,
-          title: audio.title || null,
-          scriptText: audio.scriptText || null,
+          title: normalizeRichText(audio.title),
+          scriptText: normalizeRichText(audio.scriptText),
           audioUrl: audio.audioUrl || null,
           audioFileId: audio.audioFileId || null,
         })),
       },
       exercises: {
-        create: data.exercises.map((exercise, index) => ({
+        create: validExercises.map((exercise, index) => ({
           exerciseOrder: index + 1,
           pageNumber: exercise.pageNumber || null,
           flowOrder: exercise.flowOrder || null,
-          prompt: exercise.prompt || null,
+          prompt: normalizeRichText(exercise.prompt),
           promptImageUrl: exercise.promptImageUrl || null,
           promptImageFileId: exercise.promptImageFileId || null,
-          expectedAnswer: exercise.expectedAnswer,
-          hint: exercise.hint || null,
+          expectedAnswer: exercise.expectedAnswer!.trim(),
+          hint: normalizeRichText(exercise.hint),
         })),
       },
       kenapaBlocks: {
         create: data.kenapaBlocks.map((block, index) => ({
           kenapaOrder: index + 1,
-          pageNumber: block.pageNumber || null,
-          flowOrder: block.flowOrder || null,
-          revealText: block.revealText?.trim() || null,
+          pageNumber: block.pageNumber || 1,
+          flowOrder: block.flowOrder || index + 1,
+          revealText: normalizeRichText(block.revealText),
           revealImageUrl: block.revealImageUrl || null,
           revealImageFileId: block.revealImageFileId || null,
         })),
@@ -254,6 +331,8 @@ export async function PUT(request: Request, context: RouteContext) {
       titleBlocks: { orderBy: [{ pageNumber: "asc" }, { flowOrder: "asc" }] },
       textBlocks: { orderBy: [{ pageNumber: "asc" }, { blockOrder: "asc" }] },
       imageBlocks: { orderBy: [{ pageNumber: "asc" }, { flowOrder: "asc" }] },
+      tableBlocks: { orderBy: { tableOrder: "asc" } },
+      roleplays: { orderBy: { roleplayOrder: "asc" } },
       quizzes: { orderBy: { quizOrder: "asc" } },
       audios: { orderBy: { audioOrder: "asc" } },
       exercises: { orderBy: { exerciseOrder: "asc" } },
@@ -267,6 +346,7 @@ export async function PUT(request: Request, context: RouteContext) {
         id: { in: orphanedImageIds },
         sections: { none: {} },
         imageBlocks: { none: {} },
+        dialogImageReveals: { none: {} },
         kenapaBlocks: { none: {} },
         quizQuestions: { none: {} },
         exercises: { none: {} },
@@ -309,7 +389,7 @@ export async function DELETE(_: Request, context: RouteContext) {
   });
   const imageBlocks = await prisma.moduleImageBlock.findMany({
     where: { moduleId: id },
-    select: { imageFileId: true },
+    select: { imageFileId: true, revealImageFileId: true },
   });
   const quizzes = await prisma.quizQuestion.findMany({
     where: { moduleId: id },
@@ -327,7 +407,7 @@ export async function DELETE(_: Request, context: RouteContext) {
     new Set(sections.map((section) => section.imageFileId).filter((value): value is string => Boolean(value))),
   );
   const imageBlockIds = Array.from(
-    new Set(imageBlocks.map((item) => item.imageFileId).filter((value): value is string => Boolean(value))),
+    new Set(imageBlocks.flatMap((item) => [item.imageFileId, item.revealImageFileId]).filter((value): value is string => Boolean(value))),
   );
   const quizImageIds = Array.from(
     new Set(quizzes.map((item) => item.questionImageFileId).filter((value): value is string => Boolean(value))),
@@ -358,6 +438,7 @@ export async function DELETE(_: Request, context: RouteContext) {
         id: { in: orphanedImageIds },
         sections: { none: {} },
         imageBlocks: { none: {} },
+        dialogImageReveals: { none: {} },
         kenapaBlocks: { none: {} },
         quizQuestions: { none: {} },
         exercises: { none: {} },

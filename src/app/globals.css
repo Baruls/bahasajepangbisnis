@@ -62,12 +62,6 @@ body {
     #f2f6fb;
 }
 
-[contenteditable][data-placeholder]:empty::before {
-  content: attr(data-placeholder);
-  color: rgb(100 116 139);
-  pointer-events: none;
-}
-
 .rich-text-content ul,
 .rich-text-editor ul {
   list-style: disc;
@@ -85,4 +79,77 @@ body {
 .rich-text-content li,
 .rich-text-editor li {
   margin: 0.125rem 0;
+}
+
+[contenteditable][data-placeholder]:empty::before {
+  content: attr(data-placeholder);
+  color: rgb(100 116 139);
+  pointer-events: none;
+}
+
+button,
+a[class*="rounded"] {
+  transition: box-shadow 160ms ease, transform 160ms ease, filter 160ms ease;
+}
+
+/* Default highlight (palette yellow) */
+button:hover,
+a[class*="rounded"]:hover {
+  box-shadow: 0 0 0 2px rgba(255, 222, 112, 0.55);
+}
+
+button:active,
+a[class*="rounded"]:active {
+  transform: translateY(1px);
+}
+
+button:focus-visible,
+a[class*="rounded"]:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(255, 222, 112, 0.75);
+}
+
+/* Danger actions */
+button[class*="bg-rose-"]:hover,
+a[class*="bg-rose-"][class*="rounded"]:hover,
+button[class*="bg-red-"]:hover,
+a[class*="bg-red-"][class*="rounded"]:hover {
+  box-shadow: 0 0 0 2px rgba(244, 63, 94, 0.45);
+}
+
+button[class*="bg-rose-"]:focus-visible,
+a[class*="bg-rose-"][class*="rounded"]:focus-visible,
+button[class*="bg-red-"]:focus-visible,
+a[class*="bg-red-"][class*="rounded"]:focus-visible {
+  box-shadow: 0 0 0 3px rgba(244, 63, 94, 0.6);
+}
+
+/* Success actions */
+button[class*="bg-emerald-"]:hover,
+a[class*="bg-emerald-"][class*="rounded"]:hover,
+button[class*="bg-green-"]:hover,
+a[class*="bg-green-"][class*="rounded"]:hover {
+  box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.45);
+}
+
+button[class*="bg-emerald-"]:focus-visible,
+a[class*="bg-emerald-"][class*="rounded"]:focus-visible,
+button[class*="bg-green-"]:focus-visible,
+a[class*="bg-green-"][class*="rounded"]:focus-visible {
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.6);
+}
+
+/* Info/primary actions */
+button[class*="bg-[#4C8EE2]"]:hover,
+a[class*="bg-[#4C8EE2]"][class*="rounded"]:hover,
+button[class*="bg-indigo-"]:hover,
+a[class*="bg-indigo-"][class*="rounded"]:hover {
+  box-shadow: 0 0 0 2px rgba(76, 142, 226, 0.45);
+}
+
+button[class*="bg-[#4C8EE2]"]:focus-visible,
+a[class*="bg-[#4C8EE2]"][class*="rounded"]:focus-visible,
+button[class*="bg-indigo-"]:focus-visible,
+a[class*="bg-indigo-"][class*="rounded"]:focus-visible {
+  box-shadow: 0 0 0 3px rgba(76, 142, 226, 0.6);
 }

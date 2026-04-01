@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 type ModuleRatingProps = {
   moduleId: string;
@@ -17,10 +17,34 @@ export function ModuleRating({ moduleId, onChange }: ModuleRatingProps) {
     return Number.isNaN(saved) ? 0 : saved;
   });
 
-  const choose = (value: number) => {
+  useEffect(() => {
+    fetch(`/api/ratings?moduleId=${moduleId}`)
+      .then((res) => (res.ok ? res.json() : { rating: 0 }))
+      .then((data: { rating?: number }) => {
+        const value = Number(data.rating || 0);
+        if (!Number.isNaN(value) && value >= 0) {
+          setRating(value);
+          if (typeof window !== "undefined") {
+            localStorage.setItem(key, String(value));
+          }
+          onChange?.(value);
+        }
+      })
+      .catch(() => {
+        // keep local fallback silently
+      });
+  }, [key, moduleId]);
+
+  const choose = async (value: number) => {
     setRating(value);
     localStorage.setItem(key, String(value));
     onChange?.(value);
+
+    await fetch("/api/ratings", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ moduleId, rating: value }),
+    });
   };
 
   return (

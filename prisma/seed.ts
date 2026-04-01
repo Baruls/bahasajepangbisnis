@@ -80,8 +80,7 @@ async function main() {
               heading: "Visual Materi",
               imageUrl:
                 "https://images.unsplash.com/photo-1536098561742-ca998e48cbcc?auto=format&fit=crop&w=1200&q=80",
-              contentText:
-                "Perhatikan contoh percakapan bisnis pada visual. Fokus pada salam pembuka, perkenalan, dan penutupan.",
+              contentText: null,
               audioText:
                 "Hajimemashite. Watashi wa Sinta desu. Douzo yoroshiku onegaishimasu.",
             },

@@ -27,13 +27,8 @@ const sanitizeAllowedHtml = (value: string) =>
     .replace(/<\/?i>/gi, (match) => (match.startsWith("</") ? "</em>" : "<em>"))
     .replace(/<br\b[^>]*>/gi, "<br />");
 
-const normalizeNbsp = (value: string) =>
-  value
-    .replace(/&nbsp;|&#160;|&#xA0;/gi, " ")
-    .replace(/\u00A0/g, " ");
-
 const toRichHtml = (value: string) => {
-  const normalizedValue = normalizeNbsp(value);
+  const normalizedValue = value.replace(/&nbsp;|&#160;|&#xA0;/gi, " ").replace(/\u00A0/g, " ");
   const containsHtmlTag = /<\/?[a-z][\s\S]*>/i.test(normalizedValue);
 
   if (containsHtmlTag) {

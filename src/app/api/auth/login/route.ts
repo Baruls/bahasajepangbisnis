@@ -25,6 +25,14 @@ export async function POST(request: Request) {
     return NextResponse.json({ message: "Akun tidak ditemukan" }, { status: 404 });
   }
 
+  if (user.status === "DISABLED") {
+    return NextResponse.json({ message: "Akun dinonaktifkan admin" }, { status: 403 });
+  }
+
+  if (user.status === "BANNED") {
+    return NextResponse.json({ message: "Akun diblokir permanen" }, { status: 403 });
+  }
+
   const valid = await bcrypt.compare(password, user.passwordHash);
   if (!valid) {
     return NextResponse.json({ message: "Password salah" }, { status: 401 });

@@ -1,0 +1,95 @@
+[33m760fe15[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mmain[m[33m, [m[1;31morigin/main[m[33m)[m chore: initial push
+ .gitignore                                         |    6 [32m+[m
+ .vscode/settings.json                              |    5 [32m+[m
+ README.md                                          |  102 [32m+[m[31m-[m
+ eslint.config.mjs                                  |    2 [32m+[m
+ next.config.ts                                     |   13 [32m+[m[31m-[m
+ package.json                                       |   25 [32m+[m[31m-[m
+ pnpm-lock.yaml                                     |  700 [32m+++++++[m[31m-[m
+ .../migrations/20260317104214_init/migration.sql   |   85 [32m+[m
+ .../20260317123125_add_module_audio/migration.sql  |   15 [32m+[m
+ .../migration.sql                                  |   16 [32m+[m
+ .../migration.sql                                  |    5 [32m+[m
+ .../migration.sql                                  |   32 [32m+[m
+ .../migration.sql                                  |   25 [32m+[m
+ .../migration.sql                                  |   32 [32m+[m
+ .../migration.sql                                  |   23 [32m+[m
+ .../migration.sql                                  |   16 [32m+[m
+ .../migration.sql                                  |   24 [32m+[m
+ .../migration.sql                                  |   25 [32m+[m
+ .../migration.sql                                  |   26 [32m+[m
+ .../migration.sql                                  |   24 [32m+[m
+ .../migration.sql                                  |   24 [32m+[m
+ .../20260318162843_add_kenapa_blocks/migration.sql |   21 [32m+[m
+ .../20260320034529_add_title_blocks/migration.sql  |   18 [32m+[m
+ prisma/migrations/migration_lock.toml              |    3 [32m+[m
+ prisma/schema.prisma                               |  223 [32m+++[m
+ prisma/seed.ts                                     |  119 [32m++[m
+ public/assets/home/bottom_bg.png                   |  Bin [31m0[m -> [32m3102948[m bytes
+ public/assets/home/deskripsi.png                   |  Bin [31m0[m -> [32m73606[m bytes
+ public/assets/home/main.png                        |  Bin [31m0[m -> [32m313231[m bytes
+ public/assets/home/materi.png                      |  Bin [31m0[m -> [32m73541[m bytes
+ public/assets/home/top_bg.png                      |  Bin [31m0[m -> [32m3223376[m bytes
+ public/assets/modules/bottom_bg.png                |  Bin [31m0[m -> [32m3102948[m bytes
+ public/assets/modules/top_bg.png                   |  Bin [31m0[m -> [32m3223376[m bytes
+ public/assets/modules/topik1.png                   |  Bin [31m0[m -> [32m60004[m bytes
+ public/assets/modules/topik2.png                   |  Bin [31m0[m -> [32m66476[m bytes
+ public/assets/modules/topik3.png                   |  Bin [31m0[m -> [32m58591[m bytes
+ public/assets/modules/topik4.png                   |  Bin [31m0[m -> [32m73149[m bytes
+ public/assets/modules/topik5.png                   |  Bin [31m0[m -> [32m76476[m bytes
+ public/assets/modules/topik6.png                   |  Bin [31m0[m -> [32m77307[m bytes
+ public/assets/modules/topik7.png                   |  Bin [31m0[m -> [32m66668[m bytes
+ public/modules/topik1/page-01.png                  |  Bin [31m0[m -> [32m1045940[m bytes
+ public/modules/topik1/page-02.png                  |  Bin [31m0[m -> [32m2297766[m bytes
+ public/modules/topik1/page-03.png                  |  Bin [31m0[m -> [32m2333111[m bytes
+ public/modules/topik1/page-04.png                  |  Bin [31m0[m -> [32m982378[m bytes
+ public/modules/topik1/page-05.png                  |  Bin [31m0[m -> [32m794448[m bytes
+ public/modules/topik1/page-06.png                  |  Bin [31m0[m -> [32m1066902[m bytes
+ public/modules/topik1/page-07.png                  |  Bin [31m0[m -> [32m1177546[m bytes
+ public/modules/topik1/page-08.png                  |  Bin [31m0[m -> [32m1172709[m bytes
+ public/modules/topik1/page-09.png                  |  Bin [31m0[m -> [32m678291[m bytes
+ public/modules/topik1/page-10.png                  |  Bin [31m0[m -> [32m658972[m bytes
+ src/app/api/audios/[id]/route.ts                   |   22 [32m+[m
+ src/app/api/audios/route.ts                        |   51 [32m+[m
+ src/app/api/auth/forgot-password/route.ts          |   36 [32m+[m
+ src/app/api/auth/login/route.ts                    |   50 [32m+[m
+ src/app/api/auth/logout/route.ts                   |    9 [32m+[m
+ src/app/api/auth/me/route.ts                       |   11 [32m+[m
+ src/app/api/auth/register/route.ts                 |   47 [32m+[m
+ src/app/api/images/[id]/route.ts                   |   22 [32m+[m
+ src/app/api/images/route.ts                        |   51 [32m+[m
+ src/app/api/modules/[id]/route.ts                  |  379 [32m+++++[m
+ src/app/api/modules/route.ts                       |  162 [32m++[m
+ src/app/forgot-password/page.tsx                   |   55 [32m+[m
+ src/app/globals.css                                |   86 [32m+[m[31m-[m
+ src/app/layout.tsx                                 |   23 [32m+[m[31m-[m
+ src/app/login/page.tsx                             |   81 [32m+[m
+ src/app/materi/[id]/edit/page.tsx                  |    1 [32m+[m
+ src/app/materi/[id]/page.tsx                       |    1 [32m+[m
+ src/app/materi/new/page.tsx                        |    1 [32m+[m
+ src/app/materi/page.tsx                            |    1 [32m+[m
+ src/app/modules/[id]/edit/page.tsx                 |  115 [32m++[m
+ src/app/modules/[id]/page.tsx                      |   72 [32m+[m
+ src/app/modules/new/page.tsx                       |   17 [32m+[m
+ src/app/modules/page.tsx                           |   98 [32m++[m
+ src/app/page.tsx                                   |  138 [32m+[m[31m-[m
+ src/app/register/page.tsx                          |   68 [32m+[m
+ src/components/AudioPlayButton.tsx                 |   52 [32m+[m
+ src/components/AuthCard.tsx                        |   16 [32m+[m
+ src/components/ExerciseChecker.tsx                 |   79 [32m+[m
+ src/components/KenapaReveal.tsx                    |   45 [32m+[m
+ src/components/ModuleDeleteButton.tsx              |   30 [32m+[m
+ src/components/ModuleForm.tsx                      | 1774 [32m++++++++++++++++++++[m
+ src/components/ModuleLessonPlayer.tsx              |  530 [32m++++++[m
+ src/components/ModuleRating.tsx                    |   46 [32m+[m
+ src/components/QuizReveal.tsx                      |   44 [32m+[m
+ src/components/RichText.tsx                        |   59 [32m+[m
+ src/components/RichTextEditor.tsx                  |  149 [32m++[m
+ src/components/TopNav.tsx                          |   72 [32m+[m
+ src/components/VoicePractice.tsx                   |  101 [32m++[m
+ src/lib/auth.ts                                    |   76 [32m+[m
+ src/lib/module-cover.ts                            |    2 [32m+[m
+ src/lib/prisma.ts                                  |   15 [32m+[m
+ src/lib/slug.ts                                    |    8 [32m+[m
+ src/lib/validation.ts                              |  124 [32m++[m
+ 93 files changed, 6313 insertions(+), 115 deletions(-)

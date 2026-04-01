@@ -11,6 +11,7 @@ export default async function ModulesPage() {
   const bottomClass = "modules-bottom-bg";
 
   const modules = await prisma.module.findMany({
+    where: isAdmin ? undefined : { isPublished: true },
     orderBy: { createdAt: "asc" },
     include: {
       _count: {
@@ -21,24 +22,57 @@ export default async function ModulesPage() {
     },
   });
 
+  const parseTopicNumber = (title: string) => {
+    const match = title.match(/topik\s*(\d+)/i);
+    return match ? Number(match[1]) : null;
+  };
+
+  let unlockedTopicCount = 1;
+  const setting = await prisma.appSetting.findUnique({ where: { key: "unlockedTopicCount" } });
+  const settingValue = Number(setting?.value || "1");
+  if (!Number.isNaN(settingValue) && settingValue > 0) {
+    unlockedTopicCount = settingValue;
+  }
+
+  if (currentUser && !isAdmin) {
+    const progressRows = await prisma.userModuleProgress.findMany({
+      where: { userId: currentUser.id },
+      select: { module: { select: { title: true } } },
+    });
+    const maxCompletedTopic = progressRows.reduce((max, row) => {
+      const topic = parseTopicNumber(row.module.title);
+      if (!topic) {
+        return max;
+      }
+      return Math.max(max, topic);
+    }, 0);
+    unlockedTopicCount = Math.max(unlockedTopicCount, maxCompletedTopic + 1);
+  }
+
+  const modulesWithAccess = modules.map((module) => {
+    const topicNumber = parseTopicNumber(module.title);
+    const isLocked = !isAdmin && topicNumber !== null && topicNumber > unlockedTopicCount;
+    return { ...module, isLocked };
+  });
+
   return (
     <main className="min-h-[calc(100vh-60px)] bg-[#F6FAFF]">
       <section className={`${topClass} border-b border-white/40`}>
-        <div className="mx-auto max-w-6xl px-4 py-14">
-          <div className="max-w-3xl rounded-xl border border-white/25 bg-[#173B64]/55 px-5 py-4 text-white backdrop-blur-sm">
-          <p className="text-xs tracking-[0.2em] text-[#FFDE70]">MATERI</p>
-          <h1 className="mt-1 text-4xl font-black">モジュール • Materi</h1>
-          <p className="mt-2 max-w-2xl text-sm text-white/90">
+        <div className="mx-auto max-w-6xl px-4 pb-7 pt-3">
+          <div className="max-w-3xl rounded-xl border border-white/25 bg-[#173B64]/55 px-5 py-3 text-white backdrop-blur-sm">
+          <p className="text-[11px] tracking-[0.2em] text-[#FFDE70]">MATERI</p>
+          <h1 className="mt-1 text-3xl font-black">モジュール • Materi</h1>
+          <p className="mt-1 max-w-2xl text-sm text-white/90">
             Platform pembelajaran bisnis Jepang dengan fokus konten gambar, latihan suara, dan soal interaktif.
           </p>
           {isAdmin ? (
             <>
-              <p className="mt-2 text-sm text-[#FFDE70]">
+              <p className="mt-1 text-sm text-[#FFDE70]">
                 CRUD materi dengan fokus konten gambar, latihan suara, dan soal dengan jawaban tersembunyi.
               </p>
               <Link
                 href="/materi/new"
-                className="mt-4 inline-block rounded bg-[#FFDE70] px-4 py-2 text-sm font-bold text-[#173B64]"
+                className="mt-3 inline-block rounded bg-[#FFDE70] px-4 py-2 text-sm font-bold text-[#173B64]"
               >
                 + Tambah Materi
               </Link>
@@ -50,7 +84,7 @@ export default async function ModulesPage() {
 
       <section className={bottomClass}>
         <div className="mx-auto grid max-w-6xl gap-5 px-4 py-8 sm:grid-cols-2 lg:grid-cols-3">
-          {modules.map((module, index) => (
+          {modulesWithAccess.map((module, index) => (
             <article key={module.id} className="overflow-hidden rounded-xl border border-black/10 bg-white/95 shadow-sm backdrop-blur-[1px]">
             <div className="h-44 bg-slate-200">
               <Image
@@ -70,12 +104,18 @@ export default async function ModulesPage() {
               </p>
 
               <div className="flex items-center gap-2 pt-2">
-                <Link
-                  href={`/materi/${module.id}`}
-                  className="rounded bg-[#173B64] px-3 py-2 text-xs font-semibold text-white"
-                >
-                  Buka
-                </Link>
+                {module.isLocked ? (
+                  <span className="rounded bg-slate-300 px-3 py-2 text-xs font-semibold text-slate-700">
+                    Terkunci
+                  </span>
+                ) : (
+                  <Link
+                    href={`/materi/${module.id}`}
+                    className="rounded bg-[#173B64] px-3 py-2 text-xs font-semibold text-white"
+                  >
+                    Buka
+                  </Link>
+                )}
                 {isAdmin ? (
                   <>
                     <Link

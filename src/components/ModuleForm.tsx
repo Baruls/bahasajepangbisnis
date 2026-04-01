@@ -62,6 +62,26 @@ type ImageBlockInput = {
   flowOrder: string;
   imageUrl: string;
   imageFileId: string;
+  revealImageUrl: string;
+  revealImageFileId: string;
+};
+
+type TableBlockInput = {
+  pageNumber: string;
+  flowOrder: string;
+  title: string;
+  columnsText: string;
+  rowsText: string;
+  rawPaste: string;
+  rawPasteSpreadsheet: string;
+};
+
+type RoleplayInput = {
+  pageNumber: string;
+  flowOrder: string;
+  situationText: string;
+  roleAInstruction: string;
+  roleBInstruction: string;
 };
 
 type KenapaBlockInput = {
@@ -84,6 +104,8 @@ type ModuleInput = {
   titleBlocks: TitleBlockInput[];
   textBlocks: TextBlockInput[];
   imageBlocks: ImageBlockInput[];
+  tableBlocks: TableBlockInput[];
+  roleplays: RoleplayInput[];
   quizzes: QuizInput[];
   audios: AudioInput[];
   exercises: ExerciseInput[];
@@ -98,7 +120,7 @@ type ModuleFormProps = {
 
 type PageFlowItem = {
   key: string;
-  kind: "audio" | "title" | "text" | "quiz" | "exercise" | "image" | "kenapa";
+  kind: "audio" | "title" | "text" | "quiz" | "exercise" | "image" | "kenapa" | "roleplay" | "table";
   index: number;
   order: number;
   label: string;
@@ -158,6 +180,26 @@ const emptyImageBlock: ImageBlockInput = {
   flowOrder: "",
   imageUrl: "",
   imageFileId: "",
+  revealImageUrl: "",
+  revealImageFileId: "",
+};
+
+const emptyTableBlock: TableBlockInput = {
+  pageNumber: "",
+  flowOrder: "",
+  title: "",
+  columnsText: "No | Kata | Furigana | Arti",
+  rowsText: "1 | きんしする | きんしする | Melarang",
+  rawPaste: "",
+  rawPasteSpreadsheet: "",
+};
+
+const emptyRoleplay: RoleplayInput = {
+  pageNumber: "",
+  flowOrder: "",
+  situationText: "",
+  roleAInstruction: "",
+  roleBInstruction: "",
 };
 
 const emptyKenapaBlock: KenapaBlockInput = {
@@ -175,6 +217,7 @@ export function ModuleForm({ mode, moduleId, initialValue }: ModuleFormProps) {
   const [uploadingSectionIndex, setUploadingSectionIndex] = useState<number | null>(null);
   const [uploadingAudioIndex, setUploadingAudioIndex] = useState<number | null>(null);
   const [uploadingImageBlockIndex, setUploadingImageBlockIndex] = useState<number | null>(null);
+  const [uploadingImageBlockRevealIndex, setUploadingImageBlockRevealIndex] = useState<number | null>(null);
   const [uploadingQuizImageIndex, setUploadingQuizImageIndex] = useState<number | null>(null);
   const [uploadingExerciseImageIndex, setUploadingExerciseImageIndex] = useState<number | null>(null);
   const [uploadingKenapaImageIndex, setUploadingKenapaImageIndex] = useState<number | null>(null);
@@ -195,9 +238,11 @@ export function ModuleForm({ mode, moduleId, initialValue }: ModuleFormProps) {
       titleBlocks: [],
       textBlocks: [],
       imageBlocks: [],
-      quizzes: [{ ...emptyQuiz }],
-      audios: [{ ...emptyAudio }],
-      exercises: [{ ...emptyExercise }],
+      tableBlocks: [],
+      roleplays: [],
+      quizzes: [],
+      audios: [],
+      exercises: [],
       kenapaBlocks: [],
     },
   );
@@ -212,6 +257,61 @@ export function ModuleForm({ mode, moduleId, initialValue }: ModuleFormProps) {
       .replace(/<[^>]*>/g, "")
       .replace(/&nbsp;/gi, " ")
       .trim().length > 0;
+
+  const normalizeRichText = (value: string) =>
+    value
+      .replace(/<div><br\s*\/?><\/div>/gi, "<br />")
+      .replace(/<\/?span\b[^>]*>/gi, "")
+      .replace(/<div\b[^>]*>/gi, "")
+      .replace(/<\/div>/gi, "<br />")
+      .replace(/<p\b[^>]*>/gi, "")
+      .replace(/<\/p>/gi, "<br />")
+      .replace(/<br\s*\/?>/gi, "<br />")
+      .replace(/\u00A0/g, " ")
+      .replace(/(?:<br \/>){3,}/gi, "<br /><br />")
+      .replace(/(?:<br \/>|\s|&nbsp;)+$/gi, "")
+      .trim();
+
+  const parseCopiedTableText = (rawValue: string) => {
+    const source = rawValue
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .filter((line) => line.length > 0);
+
+    if (source.length < 2) {
+      return null;
+    }
+
+    return {
+      columnsText: source[0],
+      rowsText: source.slice(1).join("\n"),
+    };
+  };
+
+  const applyCopiedTableText = (
+    tableIndex: number,
+    rawValue: string,
+    sourceLabel: "Canva" | "Excel/Spreadsheet",
+    showMessage = true,
+  ) => {
+    const parsed = parseCopiedTableText(rawValue);
+    if (!parsed) {
+      if (showMessage) {
+        setMessage(`Paste ${sourceLabel} minimal berisi 1 header dan 1 baris data.`);
+      }
+      return;
+    }
+
+    const tableBlocks = [...data.tableBlocks];
+    tableBlocks[tableIndex].columnsText = parsed.columnsText;
+    tableBlocks[tableIndex].rowsText = parsed.rowsText;
+    setData((prev) => ({ ...prev, tableBlocks }));
+
+    if (showMessage) {
+      setUploadMessage(`Format tabel dari ${sourceLabel} berhasil diterapkan.`);
+      setMessage("");
+    }
+  };
 
   const togglePageExpand = (pageNumber: number) => {
     setExpandedPages((prev) =>
@@ -266,6 +366,20 @@ export function ModuleForm({ mode, moduleId, initialValue }: ModuleFormProps) {
           pageNumber:
             Number(imageBlock.pageNumber) > pageNumber ? String(Number(imageBlock.pageNumber) - 1) : imageBlock.pageNumber,
         })),
+      tableBlocks: prev.tableBlocks
+        .filter((tableBlock) => Number(tableBlock.pageNumber) !== pageNumber)
+        .map((tableBlock) => ({
+          ...tableBlock,
+          pageNumber:
+            Number(tableBlock.pageNumber) > pageNumber ? String(Number(tableBlock.pageNumber) - 1) : tableBlock.pageNumber,
+        })),
+      roleplays: prev.roleplays
+        .filter((roleplay) => Number(roleplay.pageNumber) !== pageNumber)
+        .map((roleplay) => ({
+          ...roleplay,
+          pageNumber:
+            Number(roleplay.pageNumber) > pageNumber ? String(Number(roleplay.pageNumber) - 1) : roleplay.pageNumber,
+        })),
       textBlocks: prev.textBlocks
         .filter((textBlock) => Number(textBlock.pageNumber) !== pageNumber)
         .map((textBlock) => ({
@@ -299,6 +413,12 @@ export function ModuleForm({ mode, moduleId, initialValue }: ModuleFormProps) {
       ...data.imageBlocks
         .filter((imageBlock) => Number(imageBlock.pageNumber) === pageNumber)
         .map((imageBlock) => Number(imageBlock.flowOrder) || 0),
+      ...data.tableBlocks
+        .filter((tableBlock) => Number(tableBlock.pageNumber) === pageNumber)
+        .map((tableBlock) => Number(tableBlock.flowOrder) || 0),
+      ...data.roleplays
+        .filter((roleplay) => Number(roleplay.pageNumber) === pageNumber)
+        .map((roleplay) => Number(roleplay.flowOrder) || 0),
       ...data.textBlocks
         .filter((textBlock) => Number(textBlock.pageNumber) === pageNumber)
         .map((textBlock) => Number(textBlock.blockOrder) || 0),
@@ -390,6 +510,34 @@ export function ModuleForm({ mode, moduleId, initialValue }: ModuleFormProps) {
     }));
   };
 
+  const addTableBlockForPage = (pageNumber: number) => {
+    setData((prev) => ({
+      ...prev,
+      tableBlocks: [
+        ...prev.tableBlocks,
+        {
+          ...emptyTableBlock,
+          pageNumber: String(pageNumber),
+          flowOrder: getNextFlowOrderForPage(pageNumber),
+        },
+      ],
+    }));
+  };
+
+  const addRoleplayForPage = (pageNumber: number) => {
+    setData((prev) => ({
+      ...prev,
+      roleplays: [
+        ...prev.roleplays,
+        {
+          ...emptyRoleplay,
+          pageNumber: String(pageNumber),
+          flowOrder: getNextFlowOrderForPage(pageNumber),
+        },
+      ],
+    }));
+  };
+
   const addKenapaBlockForPage = (pageNumber: number) => {
     setData((prev) => ({
       ...prev,
@@ -427,6 +575,8 @@ export function ModuleForm({ mode, moduleId, initialValue }: ModuleFormProps) {
       const quizzes = [...prev.quizzes];
       const exercises = [...prev.exercises];
       const kenapaBlocks = [...prev.kenapaBlocks];
+      const tableBlocks = [...prev.tableBlocks];
+      const roleplays = [...prev.roleplays];
       const textBlocks = [...prev.textBlocks];
       const imageBlocks = [...prev.imageBlocks];
 
@@ -461,6 +611,18 @@ export function ModuleForm({ mode, moduleId, initialValue }: ModuleFormProps) {
           return;
         }
 
+        if (item.kind === "table") {
+          tableBlocks[item.index].flowOrder = orderValue;
+          tableBlocks[item.index].pageNumber = pageValue;
+          return;
+        }
+
+        if (item.kind === "roleplay") {
+          roleplays[item.index].flowOrder = orderValue;
+          roleplays[item.index].pageNumber = pageValue;
+          return;
+        }
+
         if (item.kind === "image") {
           imageBlocks[item.index].flowOrder = orderValue;
           imageBlocks[item.index].pageNumber = pageValue;
@@ -478,6 +640,8 @@ export function ModuleForm({ mode, moduleId, initialValue }: ModuleFormProps) {
         quizzes,
         exercises,
         kenapaBlocks,
+        tableBlocks,
+        roleplays,
         textBlocks,
         imageBlocks,
       };
@@ -678,6 +842,56 @@ export function ModuleForm({ mode, moduleId, initialValue }: ModuleFormProps) {
     }
   };
 
+  const uploadImageBlockRevealFile = async (imageBlockIndex: number, file: File) => {
+    if (file.size > MAX_IMAGE_SIZE_BYTES) {
+      setMessage(`Ukuran gambar maksimal ${MAX_IMAGE_SIZE_MB}MB`);
+      return;
+    }
+
+    setUploadingImageBlockRevealIndex(imageBlockIndex);
+    setMessage("");
+    setUploadMessage("");
+
+    try {
+      const formData = new FormData();
+      formData.set("file", file);
+
+      const res = await fetch("/api/images", {
+        method: "POST",
+        body: formData,
+      });
+
+      let payload: { message?: string; image?: { id: string; url: string } } = {};
+      try {
+        payload = await res.json();
+      } catch {
+        payload = {};
+      }
+
+      if (!res.ok || !payload.image?.id || !payload.image?.url) {
+        setMessage(payload.message || "Upload gambar reveal gagal");
+        setUploadingImageBlockRevealIndex(null);
+        return;
+      }
+
+      setData((prev) => {
+        const imageBlocks = [...prev.imageBlocks];
+        imageBlocks[imageBlockIndex] = {
+          ...imageBlocks[imageBlockIndex],
+          revealImageFileId: payload.image!.id,
+          revealImageUrl: payload.image!.url,
+        };
+        return { ...prev, imageBlocks };
+      });
+
+      setUploadMessage(`Upload gambar reveal item ${imageBlockIndex + 1} berhasil.`);
+      setUploadingImageBlockRevealIndex(null);
+    } catch {
+      setMessage("Terjadi kesalahan saat upload gambar reveal");
+      setUploadingImageBlockRevealIndex(null);
+    }
+  };
+
   const uploadQuizQuestionImage = async (quizIndex: number, file: File) => {
     if (file.size > MAX_IMAGE_SIZE_BYTES) {
       setMessage(`Ukuran gambar maksimal ${MAX_IMAGE_SIZE_MB}MB`);
@@ -833,6 +1047,28 @@ export function ModuleForm({ mode, moduleId, initialValue }: ModuleFormProps) {
     setLoading(true);
     setMessage("");
 
+    const quizzesToSubmit = data.quizzes.filter((quiz) =>
+      hasMeaningfulText(quiz.question) ||
+      Boolean(quiz.questionImageUrl.trim()) ||
+      Boolean(quiz.questionImageFileId.trim()) ||
+      hasMeaningfulText(quiz.answer),
+    );
+    const exercisesToSubmit = data.exercises.filter((exercise) =>
+      hasMeaningfulText(exercise.prompt) ||
+      Boolean(exercise.promptImageUrl.trim()) ||
+      Boolean(exercise.promptImageFileId.trim()) ||
+      hasMeaningfulText(exercise.expectedAnswer) ||
+      hasMeaningfulText(exercise.hint),
+    );
+    const tableBlocksToSubmit = data.tableBlocks.filter((tableBlock) =>
+      hasMeaningfulText(tableBlock.columnsText) || hasMeaningfulText(tableBlock.rowsText),
+    );
+    const roleplaysToSubmit = data.roleplays.filter((roleplay) =>
+      hasMeaningfulText(roleplay.situationText) ||
+      hasMeaningfulText(roleplay.roleAInstruction) ||
+      hasMeaningfulText(roleplay.roleBInstruction),
+    );
+
     const endpoint = mode === "create" ? "/api/modules" : `/api/modules/${moduleId}`;
     const method = mode === "create" ? "POST" : "PUT";
 
@@ -844,59 +1080,75 @@ export function ModuleForm({ mode, moduleId, initialValue }: ModuleFormProps) {
         coverImageFileId: data.coverImageFileId || undefined,
         sections: data.sections.map((section) => ({
           questionLabelStyle: section.questionLabelStyle,
-          heading: section.heading,
-          contentText: section.contentText,
+          heading: normalizeRichText(section.heading),
+          contentText: normalizeRichText(section.contentText),
           imageUrl: section.imageUrl,
           imageFileId: section.imageFileId || undefined,
-          audioText: section.audioText,
+          audioText: normalizeRichText(section.audioText),
         })),
         titleBlocks: data.titleBlocks
           .filter((titleBlock) => hasMeaningfulText(titleBlock.content))
           .map((titleBlock, index) => ({
             pageNumber: Number(titleBlock.pageNumber),
             flowOrder: titleBlock.flowOrder ? Number(titleBlock.flowOrder) : index + 1,
-            content: titleBlock.content,
+            content: normalizeRichText(titleBlock.content),
           })),
         textBlocks: data.textBlocks.map((textBlock) => ({
           pageNumber: Number(textBlock.pageNumber),
           blockOrder: Number(textBlock.blockOrder),
-          content: textBlock.content,
+          content: normalizeRichText(textBlock.content),
         })),
         imageBlocks: data.imageBlocks.map((imageBlock) => ({
           pageNumber: Number(imageBlock.pageNumber),
           flowOrder: Number(imageBlock.flowOrder),
           imageUrl: imageBlock.imageUrl,
           imageFileId: imageBlock.imageFileId || undefined,
+          revealImageUrl: imageBlock.revealImageUrl,
+          revealImageFileId: imageBlock.revealImageFileId || undefined,
         })),
-        quizzes: data.quizzes.map((quiz, index) => ({
+        tableBlocks: tableBlocksToSubmit.map((tableBlock, index) => ({
+          pageNumber: tableBlock.pageNumber ? Number(tableBlock.pageNumber) : 1,
+          flowOrder: tableBlock.flowOrder ? Number(tableBlock.flowOrder) : index + 1,
+          title: normalizeRichText(tableBlock.title),
+          columnsText: normalizeRichText(tableBlock.columnsText),
+          rowsText: normalizeRichText(tableBlock.rowsText),
+        })),
+        roleplays: roleplaysToSubmit.map((roleplay, index) => ({
+          pageNumber: roleplay.pageNumber ? Number(roleplay.pageNumber) : 1,
+          flowOrder: roleplay.flowOrder ? Number(roleplay.flowOrder) : index + 1,
+          situationText: normalizeRichText(roleplay.situationText),
+          roleAInstruction: normalizeRichText(roleplay.roleAInstruction),
+          roleBInstruction: normalizeRichText(roleplay.roleBInstruction),
+        })),
+        quizzes: quizzesToSubmit.map((quiz, index) => ({
           pageNumber: quiz.pageNumber ? Number(quiz.pageNumber) : 1,
           flowOrder: quiz.flowOrder ? Number(quiz.flowOrder) : index + 1,
-          question: quiz.question,
+          question: normalizeRichText(quiz.question),
           questionImageUrl: quiz.questionImageUrl,
           questionImageFileId: quiz.questionImageFileId || undefined,
-          answer: quiz.answer,
+          answer: quiz.answer.trim(),
         })),
         audios: data.audios.map((audio, index) => ({
           pageNumber: audio.pageNumber ? Number(audio.pageNumber) : 1,
           flowOrder: audio.flowOrder ? Number(audio.flowOrder) : index + 1,
-          title: audio.title,
-          scriptText: audio.scriptText,
+          title: normalizeRichText(audio.title),
+          scriptText: normalizeRichText(audio.scriptText),
           audioUrl: audio.audioUrl,
           audioFileId: audio.audioFileId || undefined,
         })),
-        exercises: data.exercises.map((exercise, index) => ({
+        exercises: exercisesToSubmit.map((exercise, index) => ({
           pageNumber: exercise.pageNumber ? Number(exercise.pageNumber) : 1,
           flowOrder: exercise.flowOrder ? Number(exercise.flowOrder) : index + 1,
-          prompt: exercise.prompt,
+          prompt: normalizeRichText(exercise.prompt),
           promptImageUrl: exercise.promptImageUrl,
           promptImageFileId: exercise.promptImageFileId || undefined,
-          expectedAnswer: exercise.expectedAnswer,
-          hint: exercise.hint,
+          expectedAnswer: exercise.expectedAnswer.trim(),
+          hint: normalizeRichText(exercise.hint),
         })),
         kenapaBlocks: data.kenapaBlocks.map((kenapaBlock, index) => ({
           pageNumber: kenapaBlock.pageNumber ? Number(kenapaBlock.pageNumber) : 1,
           flowOrder: kenapaBlock.flowOrder ? Number(kenapaBlock.flowOrder) : index + 1,
-          revealText: kenapaBlock.revealText,
+          revealText: normalizeRichText(kenapaBlock.revealText),
           revealImageUrl: kenapaBlock.revealImageUrl,
           revealImageFileId: kenapaBlock.revealImageFileId || undefined,
         })),
@@ -1044,12 +1296,18 @@ export function ModuleForm({ mode, moduleId, initialValue }: ModuleFormProps) {
           const pageImageBlocks = data.imageBlocks
             .map((imageBlock, index) => ({ imageBlock, index }))
             .filter(({ imageBlock }) => Number(imageBlock.pageNumber) === pageNumber);
+          const pageTableBlocks = data.tableBlocks
+            .map((tableBlock, index) => ({ tableBlock, index }))
+            .filter(({ tableBlock }) => Number(tableBlock.pageNumber) === pageNumber);
           const pageExercises = data.exercises
             .map((exercise, index) => ({ exercise, index }))
             .filter(({ exercise }) => Number(exercise.pageNumber) === pageNumber);
           const pageKenapaBlocks = data.kenapaBlocks
             .map((kenapaBlock, index) => ({ kenapaBlock, index }))
             .filter(({ kenapaBlock }) => Number(kenapaBlock.pageNumber) === pageNumber);
+          const pageRoleplays = data.roleplays
+            .map((roleplay, index) => ({ roleplay, index }))
+            .filter(({ roleplay }) => Number(roleplay.pageNumber) === pageNumber);
           const pageFlowItems: PageFlowItem[] = [
             ...pageAudios.map(({ audio, index }) => ({
               key: `audio-${index}`,
@@ -1086,12 +1344,26 @@ export function ModuleForm({ mode, moduleId, initialValue }: ModuleFormProps) {
               order: Number(imageBlock.flowOrder) || 999,
               label: "Gambar",
             })),
+            ...pageTableBlocks.map(({ tableBlock, index }) => ({
+              key: `table-${index}`,
+              kind: "table" as const,
+              index,
+              order: Number(tableBlock.flowOrder) || 999,
+              label: "Tabel",
+            })),
             ...pageKenapaBlocks.map(({ kenapaBlock, index }) => ({
               key: `kenapa-${index}`,
               kind: "kenapa" as const,
               index,
               order: Number(kenapaBlock.flowOrder) || 999,
               label: "Kenapa? (Klik untuk Jawaban)",
+            })),
+            ...pageRoleplays.map(({ roleplay, index }) => ({
+              key: `roleplay-${index}`,
+              kind: "roleplay" as const,
+              index,
+              order: Number(roleplay.flowOrder) || 999,
+              label: "Roleplay A/B",
             })),
             ...pageExercises.map(({ exercise, index }) => ({
               key: `exercise-${index}`,
@@ -1280,6 +1552,12 @@ export function ModuleForm({ mode, moduleId, initialValue }: ModuleFormProps) {
                     <button type="button" onClick={() => addKenapaBlockForPage(pageNumber)} className="rounded bg-[#4C8EE2] px-3 py-1 text-xs font-semibold text-white">
                       + Tambah Blok Kenapa
                     </button>
+                    <button type="button" onClick={() => addTableBlockForPage(pageNumber)} className="rounded bg-[#4C8EE2] px-3 py-1 text-xs font-semibold text-white">
+                      + Tambah Tabel
+                    </button>
+                    <button type="button" onClick={() => addRoleplayForPage(pageNumber)} className="rounded bg-[#173B64] px-3 py-1 text-xs font-semibold text-white">
+                      + Add Roleplay
+                    </button>
                   </div>
 
                   <div className="space-y-2 rounded border border-dashed border-[#A3C4EB] bg-[#F6FAFF] p-3">
@@ -1327,6 +1605,16 @@ export function ModuleForm({ mode, moduleId, initialValue }: ModuleFormProps) {
                         }}
                         placeholder="Judul audio"
                         className="input min-h-12"
+                      />
+                      <RichTextEditor
+                        value={audio.scriptText}
+                        onChange={(value) => {
+                          const audios = [...data.audios];
+                          audios[index].scriptText = value;
+                          setData((prev) => ({ ...prev, audios }));
+                        }}
+                        placeholder="Naskah dialog (dipakai untuk tombol audio saat tanpa file)"
+                        className="input min-h-20"
                       />
                       <input
                         value={audio.audioUrl}
@@ -1603,7 +1891,7 @@ export function ModuleForm({ mode, moduleId, initialValue }: ModuleFormProps) {
                   {pageImageBlocks.map(({ imageBlock, index }) => (
                     <div key={`page-${pageNumber}-image-${index}`} className="grid gap-2 rounded border border-[#A3C4EB] p-3">
                       <div className="flex items-center justify-between">
-                        <p className="text-xs font-semibold text-[#173B64]">Gambar (Flow)</p>
+                        <p className="text-xs font-semibold text-[#173B64]">Dialog (Gambar awal & reveal)</p>
                         <button
                           type="button"
                           onClick={() =>
@@ -1644,12 +1932,165 @@ export function ModuleForm({ mode, moduleId, initialValue }: ModuleFormProps) {
                       {imageBlock.imageFileId || imageBlock.imageUrl ? (
                         <Image
                           src={imageBlock.imageFileId ? `/api/images/${imageBlock.imageFileId}` : imageBlock.imageUrl}
-                          alt={`Gambar flow halaman ${pageNumber}`}
+                          alt={`Gambar dialog awal halaman ${pageNumber}`}
                           width={320}
                           height={180}
                           className="h-40 w-auto max-w-full rounded border border-black/10 object-contain"
                         />
                       ) : null}
+
+                      <hr className="border-dashed" />
+                      <p className="text-xs font-semibold text-[#173B64]">Gambar Reveal (setelah diklik)</p>
+                      <input
+                        value={imageBlock.revealImageUrl}
+                        onChange={(event) => {
+                          const imageBlocks = [...data.imageBlocks];
+                          imageBlocks[index].revealImageUrl = event.target.value;
+                          if (event.target.value) {
+                            imageBlocks[index].revealImageFileId = "";
+                          }
+                          setData((prev) => ({ ...prev, imageBlocks }));
+                        }}
+                        placeholder="URL gambar reveal"
+                        className="input"
+                      />
+                      <input
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp"
+                        className="input"
+                        onChange={(event) => {
+                          const file = event.target.files?.[0];
+                          if (file) {
+                            void uploadImageBlockRevealFile(index, file);
+                          }
+                        }}
+                      />
+                      {(imageBlock.revealImageFileId || imageBlock.revealImageUrl) ? (
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Image
+                            src={imageBlock.revealImageFileId ? `/api/images/${imageBlock.revealImageFileId}` : imageBlock.revealImageUrl}
+                            alt={`Gambar reveal dialog halaman ${pageNumber}`}
+                            width={320}
+                            height={180}
+                            className="h-40 w-auto max-w-full rounded border border-black/10 object-contain"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const imageBlocks = [...data.imageBlocks];
+                              imageBlocks[index].revealImageUrl = "";
+                              imageBlocks[index].revealImageFileId = "";
+                              setData((prev) => ({ ...prev, imageBlocks }));
+                            }}
+                            className="rounded bg-rose-600 px-3 py-1 text-xs font-semibold text-white"
+                          >
+                            - Hapus Gambar Reveal
+                          </button>
+                        </div>
+                      ) : null}
+                    </div>
+                  ))}
+
+                  {pageTableBlocks.map(({ tableBlock, index }) => (
+                    <div key={`page-${pageNumber}-table-${index}`} className="grid gap-2 rounded border border-[#A3C4EB] p-3">
+                      <div className="flex items-center justify-between">
+                        <p className="text-xs font-semibold text-[#173B64]">Tabel</p>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setData((prev) => ({
+                              ...prev,
+                              tableBlocks: prev.tableBlocks.filter((_, tableIndex) => tableIndex !== index),
+                            }))
+                          }
+                          className="rounded bg-rose-600 px-2 py-1 text-xs font-semibold text-white"
+                        >
+                          Hapus
+                        </button>
+                      </div>
+
+                      <RichTextEditor
+                        value={tableBlock.title}
+                        onChange={(value) => {
+                          const tableBlocks = [...data.tableBlocks];
+                          tableBlocks[index].title = value;
+                          setData((prev) => ({ ...prev, tableBlocks }));
+                        }}
+                        placeholder="Judul tabel (opsional), contoh: Kosa Kata"
+                        className="input min-h-12"
+                      />
+
+                      <textarea
+                        value={tableBlock.rawPaste}
+                        onChange={(event) => {
+                          const tableBlocks = [...data.tableBlocks];
+                          tableBlocks[index].rawPaste = event.target.value;
+                          setData((prev) => ({ ...prev, tableBlocks }));
+                        }}
+                        onPaste={(event) => {
+                          const pastedText = event.clipboardData.getData("text");
+                          const currentValue = tableBlock.rawPaste;
+                          const nextValue = [currentValue, pastedText].filter(Boolean).join("\n");
+                          setTimeout(() => applyCopiedTableText(index, nextValue, "Canva", false), 0);
+                        }}
+                        placeholder={"Paste langsung dari Canva di sini (header + semua baris).\\nContoh:\\nNo\tKata\tFurigana\tArti\\n1\t進捗\tしんちょく\tKemajuan"}
+                        className="input min-h-28"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => applyCopiedTableText(index, tableBlock.rawPaste, "Canva")}
+                        className="w-fit rounded bg-[#173B64] px-3 py-1 text-xs font-semibold text-white"
+                      >
+                        Gunakan Paste Canva
+                      </button>
+
+                      <textarea
+                        value={tableBlock.rawPasteSpreadsheet}
+                        onChange={(event) => {
+                          const tableBlocks = [...data.tableBlocks];
+                          tableBlocks[index].rawPasteSpreadsheet = event.target.value;
+                          setData((prev) => ({ ...prev, tableBlocks }));
+                        }}
+                        onPaste={(event) => {
+                          const pastedText = event.clipboardData.getData("text");
+                          const currentValue = tableBlock.rawPasteSpreadsheet;
+                          const nextValue = [currentValue, pastedText].filter(Boolean).join("\n");
+                          setTimeout(() => applyCopiedTableText(index, nextValue, "Excel/Spreadsheet", false), 0);
+                        }}
+                        placeholder={"Paste dari Excel/Spreadsheet di sini (header + semua baris).\\nContoh:\\nNo\tKata\tFurigana\tArti\\n1\t進捗\tしんちょく\tKemajuan"}
+                        className="input min-h-28"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => applyCopiedTableText(index, tableBlock.rawPasteSpreadsheet, "Excel/Spreadsheet")}
+                        className="w-fit rounded bg-[#4C8EE2] px-3 py-1 text-xs font-semibold text-white"
+                      >
+                        Gunakan Paste Excel/Spreadsheet
+                      </button>
+
+                      <textarea
+                        value={tableBlock.columnsText}
+                        onChange={(event) => {
+                          const tableBlocks = [...data.tableBlocks];
+                          tableBlocks[index].columnsText = event.target.value;
+                          setData((prev) => ({ ...prev, tableBlocks }));
+                        }}
+                        placeholder="Header kolom: bisa pakai |, TAB, atau spasi. Contoh: No Kata Furigana Arti"
+                        className="input min-h-14"
+                      />
+
+                      <textarea
+                        value={tableBlock.rowsText}
+                        onChange={(event) => {
+                          const tableBlocks = [...data.tableBlocks];
+                          tableBlocks[index].rowsText = event.target.value;
+                          setData((prev) => ({ ...prev, tableBlocks }));
+                        }}
+                        placeholder={"Isi baris tabel. Satu baris per data. Kolom bisa dipisah |, TAB, atau spasi.\\nContoh:\\n1 進捗 しんちょく Kemajuan\\n2 現在 げんざい Sekarang/saat ini"}
+                        className="input min-h-28"
+                      />
+
+                      <p className="text-xs text-slate-600">Tips: format copy-paste dari Canva biasanya langsung terbaca. Jika arti punya banyak kata, sistem akan gabungkan sisanya ke kolom terakhir.</p>
                     </div>
                   ))}
 
@@ -1731,6 +2172,65 @@ export function ModuleForm({ mode, moduleId, initialValue }: ModuleFormProps) {
                       ) : null}
                     </div>
                   ))}
+
+                  {pageRoleplays.map(({ roleplay, index }) => (
+                    <div key={`page-${pageNumber}-roleplay-${index}`} className="grid gap-2 rounded border border-[#A3C4EB] bg-[#F6FAFF] p-3">
+                      <div className="flex items-center justify-between">
+                        <p className="text-xs font-semibold text-[#173B64]">Roleplay A/B</p>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setData((prev) => ({
+                              ...prev,
+                              roleplays: prev.roleplays.filter((_, roleplayIndex) => roleplayIndex !== index),
+                            }))
+                          }
+                          className="rounded bg-rose-600 px-2 py-1 text-xs font-semibold text-white"
+                        >
+                          Hapus
+                        </button>
+                      </div>
+
+                      <RichTextEditor
+                        value={roleplay.situationText}
+                        onChange={(value) => {
+                          const roleplays = [...data.roleplays];
+                          roleplays[index].situationText = value;
+                          setData((prev) => ({ ...prev, roleplays }));
+                        }}
+                        placeholder="Judul/situasi roleplay (opsional), contoh: Role Play 1"
+                        className="input min-h-12"
+                      />
+
+                      <div className="rounded border border-[#A3C4EB]/60 bg-[#FFF7CC] p-2">
+                        <p className="mb-1 text-xs font-black text-[#173B64]">Peran A</p>
+                        <RichTextEditor
+                          value={roleplay.roleAInstruction}
+                          onChange={(value) => {
+                            const roleplays = [...data.roleplays];
+                            roleplays[index].roleAInstruction = value;
+                            setData((prev) => ({ ...prev, roleplays }));
+                          }}
+                          placeholder="Instruksi untuk peran A"
+                          className="input min-h-20"
+                        />
+                      </div>
+
+                      <div className="rounded border border-[#A3C4EB]/60 bg-[#D8F4EE] p-2">
+                        <p className="mb-1 text-xs font-black text-[#173B64]">Peran B</p>
+                        <RichTextEditor
+                          value={roleplay.roleBInstruction}
+                          onChange={(value) => {
+                            const roleplays = [...data.roleplays];
+                            roleplays[index].roleBInstruction = value;
+                            setData((prev) => ({ ...prev, roleplays }));
+                          }}
+                          placeholder="Instruksi untuk peran B"
+                          className="input min-h-20"
+                        />
+                      </div>
+                    </div>
+                  ))}
                 </>
               ) : null}
             </div>
@@ -1746,6 +2246,7 @@ export function ModuleForm({ mode, moduleId, initialValue }: ModuleFormProps) {
           uploadingCover ||
           uploadingAudioIndex !== null ||
           uploadingImageBlockIndex !== null ||
+          uploadingImageBlockRevealIndex !== null ||
           uploadingQuizImageIndex !== null ||
           uploadingExerciseImageIndex !== null ||
           uploadingKenapaImageIndex !== null
@@ -1758,6 +2259,7 @@ export function ModuleForm({ mode, moduleId, initialValue }: ModuleFormProps) {
               uploadingCover ||
               uploadingAudioIndex !== null ||
               uploadingImageBlockIndex !== null ||
+              uploadingImageBlockRevealIndex !== null ||
               uploadingQuizImageIndex !== null ||
               uploadingExerciseImageIndex !== null ||
               uploadingKenapaImageIndex !== null

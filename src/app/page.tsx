@@ -26,18 +26,18 @@ export default function Home() {
         <div className="mx-auto min-h-[340px] max-w-6xl px-4 py-8">
           <div className="mx-auto mb-4 grid max-w-4xl gap-3 sm:grid-cols-2">
             <Link
-              href="/materi"
+              href="/deskripsi"
               className="rounded-xl border border-white/35 bg-white/85 p-4 text-left text-[#173B64] shadow-md backdrop-blur"
             >
               <p className="text-xs font-bold tracking-[0.25em] text-[#FF4D6D]">DESKRIPSI</p>
-              <p className="mt-1 text-5xl font-black leading-none">説明</p>
+              <p className="mt-1 text-5xl font-black leading-none">本の紹介</p>
             </Link>
             <Link
-              href="/materi"
+              href="/pedoman"
               className="rounded-xl border border-white/35 bg-white/85 p-4 text-left text-[#173B64] shadow-md backdrop-blur"
             >
-              <p className="text-xs font-bold tracking-[0.25em] text-[#FF4D6D]">MATERI</p>
-              <p className="mt-1 text-4xl font-black leading-none">Pedoman Penggunaan</p>
+              <p className="text-xs font-bold tracking-[0.25em] text-[#FF4D6D]">PEDOMAN</p>
+              <p className="mt-1 text-4xl font-black leading-none">手引き</p>
             </Link>
           </div>
 

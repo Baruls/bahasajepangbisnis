@@ -47,6 +47,7 @@ export async function getCurrentUser() {
       firstName: true,
       lastName: true,
       role: true,
+      status: true,
     },
   });
 }
@@ -55,6 +56,10 @@ export async function requireUser() {
   const user = await getCurrentUser();
   if (!user) {
     return { error: "UNAUTHORIZED" as const, user: null };
+  }
+
+  if (user.status !== "ACTIVE") {
+    return { error: "FORBIDDEN" as const, user: null };
   }
 
   return { error: null, user };

@@ -10,9 +10,21 @@ type RichTextEditorProps = {
 };
 
 function normalizeHtml(value: string) {
-  return value
+  const normalized = value
+    .replace(/<div><br><\/div>/gi, "<br />")
+    .replace(/<\/?span\b[^>]*>/gi, "")
+    .replace(/<div>/gi, "")
+    .replace(/<\/div>/gi, "<br />")
+    .replace(/<p\b[^>]*>/gi, "")
+    .replace(/<\/p>/gi, "<br />")
     .replace(/<br>/gi, "<br />")
-    .replace(/&nbsp;|&#160;|&#xA0;/gi, " ");
+    .replace(/<br\s*\/?>/gi, "<br />")
+    .replace(/\u00A0/g, " ")
+    .replace(/(?:<br \/>){3,}/gi, "<br /><br />")
+    .replace(/(?:<br\s*\/?>|\s|&nbsp;)+$/gi, "")
+    .trim();
+
+  return normalized;
 }
 
 export function RichTextEditor({ value, onChange, placeholder, className }: RichTextEditorProps) {
@@ -30,7 +42,7 @@ export function RichTextEditor({ value, onChange, placeholder, className }: Rich
     }
     if (editorRef.current.innerHTML !== nextValue) {
       lastEmittedRef.current = nextValue;
-      editorRef.current.innerHTML = value;
+      editorRef.current.innerHTML = nextValue;
     }
   }, [value]);
 
@@ -95,7 +107,7 @@ export function RichTextEditor({ value, onChange, placeholder, className }: Rich
           <button type="button" onMouseDown={(event) => { event.preventDefault(); applyCommand("bold"); }} className="rounded bg-[#173B64] px-2 py-1 font-bold text-white">B</button>
           <button type="button" onMouseDown={(event) => { event.preventDefault(); applyCommand("italic"); }} className="rounded bg-[#173B64] px-2 py-1 italic text-white">I</button>
           <button type="button" onMouseDown={(event) => { event.preventDefault(); applyCommand("underline"); }} className="rounded bg-[#173B64] px-2 py-1 underline text-white">U</button>
-          <button type="button" onMouseDown={(event) => { event.preventDefault(); applyCommand("insertUnorderedList"); }} className="rounded bg-[#173B64] px-2 py-1 font-semibold text-white">• List</button>
+          <button type="button" onMouseDown={(event) => { event.preventDefault(); applyCommand("insertUnorderedList"); }} className="rounded bg-[#173B64] px-2 py-1 font-semibold text-white">- List</button>
           <button type="button" onMouseDown={(event) => { event.preventDefault(); applyCommand("insertOrderedList"); }} className="rounded bg-[#173B64] px-2 py-1 font-semibold text-white">1. List</button>
           <button type="button" onMouseDown={(event) => { event.preventDefault(); applyCommand("justifyLeft"); }} className="rounded bg-[#173B64] px-2 py-1 font-semibold text-white">Left</button>
           <button type="button" onMouseDown={(event) => { event.preventDefault(); applyCommand("justifyCenter"); }} className="rounded bg-[#173B64] px-2 py-1 font-semibold text-white">Center</button>
