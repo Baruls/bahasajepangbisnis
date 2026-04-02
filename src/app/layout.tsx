@@ -5,6 +5,11 @@ import { TopNav } from "@/components/TopNav";
 export const metadata: Metadata = {
   title: "PBJ • Pembelajaran Bisnis Jepang",
   description: "Platform pembelajaran bisnis Jepang dengan materi visual, kuis, dan latihan suara.",
+  icons: {
+    icon: "/assets/home/icon.png",
+    shortcut: "/assets/home/icon.png",
+    apple: "/assets/home/icon.png",
+  },
 };
 
 export default function RootLayout({

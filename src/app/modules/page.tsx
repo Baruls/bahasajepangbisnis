@@ -1,6 +1,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { prisma } from "@/lib/prisma";
+import { DEFAULT_MODULE_COVER } from "@/lib/module-cover";
 import { ModuleDeleteButton } from "@/components/ModuleDeleteButton";
 import { getCurrentUser } from "@/lib/auth";
 
@@ -55,6 +56,23 @@ export default async function ModulesPage() {
     return { ...module, isLocked };
   });
 
+  const getModuleCoverSrc = (module: (typeof modulesWithAccess)[number]) => {
+    if (module.coverImageFileId) {
+      return `/api/images/${module.coverImageFileId}`;
+    }
+
+    if (module.coverImage?.trim()) {
+      return module.coverImage;
+    }
+
+    const topicNumber = parseTopicNumber(module.title);
+    if (topicNumber && topicNumber >= 1 && topicNumber <= 7) {
+      return `/assets/modules/topik${topicNumber}.png`;
+    }
+
+    return DEFAULT_MODULE_COVER;
+  };
+
   return (
     <main className="min-h-[calc(100vh-60px)] bg-[#F6FAFF]">
       <section className={`${topClass} border-b border-white/40`}>
@@ -84,11 +102,11 @@ export default async function ModulesPage() {
 
       <section className={bottomClass}>
         <div className="mx-auto grid max-w-6xl gap-5 px-4 py-8 sm:grid-cols-2 lg:grid-cols-3">
-          {modulesWithAccess.map((module, index) => (
+          {modulesWithAccess.map((module) => (
             <article key={module.id} className="overflow-hidden rounded-xl border border-black/10 bg-white/95 shadow-sm backdrop-blur-[1px]">
             <div className="h-44 bg-slate-200">
               <Image
-                src={module.coverImageFileId ? `/api/images/${module.coverImageFileId}` : `/assets/modules/topik${(index % 7) + 1}.png`}
+                src={getModuleCoverSrc(module)}
                 alt={module.title}
                 width={1200}
                 height={700}
